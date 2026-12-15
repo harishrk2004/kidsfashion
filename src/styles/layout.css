@@ -248,10 +248,16 @@
   inset: 0;
   z-index: 60;
   pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--duration-base) var(--ease-out),
+    visibility var(--duration-base);
 }
 
 .mobile-nav-drawer.is-open {
   pointer-events: auto;
+  opacity: 1;
+  visibility: visible;
 }
 
 .mobile-nav-panel {

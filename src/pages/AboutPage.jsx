@@ -1,6 +1,9 @@
 import { Link } from 'react-router-dom';
+import { useDocumentTitle } from '../hooks/useWindowEffects.js';
 
 export default function AboutPage() {
+  useDocumentTitle('Our Story');
+
   return (
     <>
       <section className="page-banner">
@@ -18,14 +21,14 @@ export default function AboutPage() {
       </section>
 
       <section className="section">
-        <div className="container" style={{ display: 'grid', gap: '2rem' }}>
+        <div className="container about-stack">
           <div className="story-spotlight">
             <div>
               <span className="section-eyebrow">Founded March 2021 &bull; Mumbai</span>
               <h2 className="section-title">
                 Why We Started <em>Taffykids</em>
               </h2>
-              <p style={{ marginTop: '0.85rem', color: 'var(--color-ink-muted)' }}>
+              <p className="spotlight-copy">
                 While designing mainstream fashion, co-founders <strong>Niti Parekh</strong> and{' '}
                 <strong>Sangita Rohira</strong> noticed a stark divide in Indian kidswear: repetitive cartoon daily
                 basics on one side, and stiff, overpriced formal wear on the other. Together with{' '}

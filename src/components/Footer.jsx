@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { SITE_META } from '../data/catalog.js';
-import { useStore } from '../context/StoreContext.jsx';
+import { useUI } from '../context/UIContext.jsx';
 
 export default function Footer() {
-  const { showToast } = useStore();
+  const { showToast } = useUI();
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
 
@@ -77,7 +77,7 @@ export default function Footer() {
 
           <div>
             <h3 className="footer-heading">Join The Taffy Club</h3>
-            <p style={{ fontSize: '0.875rem', color: '#c7bfc9' }}>
+            <p className="footer-club-copy">
               Get early access to weekly drops and 10% off your first order with code <strong>TAFFY10</strong>.
             </p>
             <form className="newsletter-form" onSubmit={handleSubscribe}>
@@ -96,7 +96,7 @@ export default function Footer() {
                 Join
               </button>
             </form>
-            <p className="newsletter-note" style={subscribed ? { color: '#ff9bb7' } : undefined}>
+            <p className={`newsletter-note${subscribed ? ' is-subscribed' : ''}`}>
               {subscribed
                 ? 'Welcome to Taffy Club! Use code TAFFY10 at checkout.'
                 : 'No spam. Just fresh drops for ages 2-12.'}
@@ -105,13 +105,8 @@ export default function Footer() {
         </div>
 
         <div className="footer-bottom">
-          <span>&copy; 2026 {SITE_META.legalName} (Taffykids). All rights reserved.</span>
-          <div className="payment-badges">
-            <span className="payment-badge">UPI</span>
-            <span className="payment-badge">VISA / MASTERCARD</span>
-            <span className="payment-badge">RUPAY</span>
-            <span className="payment-badge">CASH ON DELIVERY</span>
-          </div>
+          <span>&copy; 2026 {SITE_META.legalName} (TAFFYKIDS). All rights reserved.</span>
+          <span>Made for Gen-Alpha in Mumbai, India</span>
         </div>
       </div>
     </footer>

@@ -1,9 +1,17 @@
 import { useRef, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { useStore } from '../context/StoreContext.jsx';
+import { AGE_GROUPS } from '../data/catalog.js';
+import { useCart } from '../context/CartContext.jsx';
+import { useWishlist } from '../context/WishlistContext.jsx';
+import { useKidProfile } from '../context/KidProfileContext.jsx';
+import { useUI } from '../context/UIContext.jsx';
 
 export default function Header() {
-  const { totals, wishlist, activeDrawer, setActiveDrawer, closeAllOverlays } = useStore();
+  const { totals } = useCart();
+  const { wishlist } = useWishlist();
+  const { kidSize } = useKidProfile();
+  const { activeDrawer, setActiveDrawer, setSizeGuideOpen, closeAllOverlays } = useUI();
+
   const [megaOpen, setMegaOpen] = useState(false);
   const closeTimerRef = useRef(null);
 
@@ -87,6 +95,15 @@ export default function Header() {
           <div className="header-actions">
             <button
               type="button"
+              className={`kid-fit-chip${kidSize ? ' is-set' : ''}`}
+              onClick={() => setSizeGuideOpen(true)}
+              title="Set your child's size for personalized recommendations"
+            >
+              {kidSize ? `Fit: ${kidSize}` : 'Size Finder'}
+            </button>
+
+            <button
+              type="button"
               className="icon-btn"
               aria-label="Search products"
               onClick={() => setActiveDrawer('search')}
@@ -127,13 +144,25 @@ export default function Header() {
 
         <div
           className={`mega-menu${megaOpen ? ' is-open' : ''}`}
-          aria-label="Shop categories menu"
+          aria-hidden={!megaOpen}
           onMouseEnter={openMega}
           onMouseLeave={scheduleMegaClose}
         >
           <div className="container mega-grid">
             <div>
-              <h3 className="mega-heading">Shop By Category</h3>
+              <h4 className="mega-heading">Shop By Age</h4>
+              <ul className="mega-links">
+                {AGE_GROUPS.map((group) => (
+                  <li key={group.id}>
+                    <Link to={`/collections?age=${group.id}`} onClick={closeMegaAndNavigate}>
+                      {group.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <h4 className="mega-heading">By Category</h4>
               <ul className="mega-links">
                 <li><Link to="/collections?category=Dresses" onClick={closeMegaAndNavigate}>Dresses</Link></li>
                 <li><Link to="/collections?category=Sets+%26+Suits" onClick={closeMegaAndNavigate}>Sets &amp; Suits</Link></li>
@@ -144,37 +173,24 @@ export default function Header() {
                 <li><Link to="/collections?category=Nightwear" onClick={closeMegaAndNavigate}>Nightwear</Link></li>
               </ul>
             </div>
-
             <div>
-              <h3 className="mega-heading">Shop By Age</h3>
+              <h4 className="mega-heading">By Occasion</h4>
               <ul className="mega-links">
-                <li><Link to="/collections?age=2-3Y" onClick={closeMegaAndNavigate}>2 - 3 Years</Link></li>
-                <li><Link to="/collections?age=3-4Y" onClick={closeMegaAndNavigate}>3 - 4 Years</Link></li>
-                <li><Link to="/collections?age=5-6Y" onClick={closeMegaAndNavigate}>5 - 6 Years</Link></li>
-                <li><Link to="/collections?age=7-8Y" onClick={closeMegaAndNavigate}>7 - 8 Years</Link></li>
-                <li><Link to="/collections?age=9-10Y" onClick={closeMegaAndNavigate}>9 - 10 Years</Link></li>
-                <li><Link to="/collections?age=11-12Y" onClick={closeMegaAndNavigate}>11 - 12 Years</Link></li>
-              </ul>
-            </div>
-
-            <div>
-              <h3 className="mega-heading">Shop By Occasion</h3>
-              <ul className="mega-links">
-                <li><Link to="/collections?occasion=Birthday" onClick={closeMegaAndNavigate}>Birthday &amp; Party</Link></li>
+                <li><Link to="/collections?occasion=Birthday" onClick={closeMegaAndNavigate}>Birthday Looks</Link></li>
                 <li><Link to="/collections?occasion=Holiday" onClick={closeMegaAndNavigate}>Holiday &amp; Resort</Link></li>
-                <li><Link to="/collections?occasion=Playdate" onClick={closeMegaAndNavigate}>Playdate Edit</Link></li>
-                <li><Link to="/collections?occasion=Casual" onClick={closeMegaAndNavigate}>Everyday Casual</Link></li>
+                <li><Link to="/collections?occasion=Playdate" onClick={closeMegaAndNavigate}>Playdate Ready</Link></li>
+                <li><Link to="/collections?occasion=Casual" onClick={closeMegaAndNavigate}>Everyday Cool</Link></li>
               </ul>
             </div>
-
             <div>
-              <h3 className="mega-heading">Trending Edits</h3>
+              <h4 className="mega-heading">Trending Edits</h4>
               <ul className="mega-links">
                 <li><Link to="/collections?trend=Floral+Fantasy" onClick={closeMegaAndNavigate}>Floral Fantasy</Link></li>
                 <li><Link to="/collections?trend=Sparkle+n+Shine" onClick={closeMegaAndNavigate}>Sparkle n Shine</Link></li>
                 <li><Link to="/collections?trend=Y2K+Retro" onClick={closeMegaAndNavigate}>Y2K Retro</Link></li>
                 <li><Link to="/collections?trend=Boss+Girl" onClick={closeMegaAndNavigate}>Boss Girl</Link></li>
                 <li><Link to="/collections?trend=Resort+Ready" onClick={closeMegaAndNavigate}>Resort Ready</Link></li>
+                <li><Link to="/collections?trend=Street+Cool" onClick={closeMegaAndNavigate}>Street Cool</Link></li>
               </ul>
             </div>
           </div>
@@ -225,13 +241,13 @@ export default function Header() {
           <div className="mobile-nav-group">
             <h4>Shop By Age</h4>
             <div className="mobile-nav-pills">
-              {['2-3Y', '3-4Y', '5-6Y', '7-8Y', '9-10Y', '11-12Y'].map((age) => (
+              {AGE_GROUPS.map((group) => (
                 <Link
-                  key={age}
-                  to={`/collections?age=${age}`}
+                  key={group.id}
+                  to={`/collections?age=${group.id}`}
                   onClick={closeAllOverlays}
                 >
-                  {age}
+                  {group.id}
                 </Link>
               ))}
             </div>

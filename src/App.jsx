@@ -1,5 +1,5 @@
 import { Route, Routes } from 'react-router-dom';
-import { useStore } from './context/StoreContext.jsx';
+import { useUI } from './context/UIContext.jsx';
 import AnnouncementBar from './components/AnnouncementBar.jsx';
 import Header from './components/Header.jsx';
 import Footer from './components/Footer.jsx';
@@ -17,7 +17,7 @@ import AboutPage from './pages/AboutPage.jsx';
 import ContactPage from './pages/ContactPage.jsx';
 
 export default function App() {
-  const { activeDrawer, setActiveDrawer } = useStore();
+  const { activeDrawer, setActiveDrawer } = useUI();
   const drawerBackdropOpen =
     activeDrawer === 'cart' || activeDrawer === 'search' || activeDrawer === 'wishlist';
 

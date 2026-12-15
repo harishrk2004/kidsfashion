@@ -1,18 +1,27 @@
-import { useStore } from '../context/StoreContext.jsx';
-
-const SIZE_ROWS = [
-  { age: '2-3Y', height: '92 - 98', chest: '21.0', waist: '20.0' },
-  { age: '3-4Y', height: '98 - 104', chest: '22.0', waist: '20.5' },
-  { age: '5-6Y', height: '110 - 116', chest: '23.5', waist: '21.5' },
-  { age: '7-8Y', height: '122 - 128', chest: '25.5', waist: '23.0' },
-  { age: '9-10Y', height: '134 - 140', chest: '27.5', waist: '24.5' },
-  { age: '11-12Y', height: '146 - 152', chest: '29.5', waist: '26.0' }
-];
+import { useMemo, useState } from 'react';
+import { SIZE_CHART, recommendKidSize } from '../domain/sizeRecommender.js';
+import { useKidProfile } from '../context/KidProfileContext.jsx';
+import { useUI } from '../context/UIContext.jsx';
 
 export default function SizeGuideModal() {
-  const { sizeGuideOpen, setSizeGuideOpen } = useStore();
+  const { sizeGuideOpen, setSizeGuideOpen } = useUI();
+  const { kidSize, setKidSize } = useKidProfile();
+
+  const [heightCm, setHeightCm] = useState('124');
+  const [ageYears, setAgeYears] = useState('7');
+  const [fitPreference, setFitPreference] = useState('true');
+
+  const recommendation = useMemo(
+    () => recommendKidSize({ ageYears, heightCm, fitPreference }),
+    [ageYears, heightCm, fitPreference]
+  );
 
   if (!sizeGuideOpen) return null;
+
+  const handleApplyRecommendation = () => {
+    setKidSize(recommendation.size, recommendation.note);
+    setSizeGuideOpen(false);
+  };
 
   return (
     <div className="modal is-open" aria-hidden="false" role="dialog" aria-modal="true">
@@ -27,11 +36,66 @@ export default function SizeGuideModal() {
           &times;
         </button>
 
-        <span className="section-eyebrow">Taffykids Fit Chart</span>
-        <h2 style={{ fontSize: '1.35rem' }}>Age Size Guide (Inches &amp; cm)</h2>
-        <p style={{ fontSize: '0.85rem', color: 'var(--color-ink-muted)', marginTop: '0.35rem' }}>
-          If your child is between sizes, we recommend sizing up for relaxed play comfort.
+        <span className="section-eyebrow">Smart Fit Calculator</span>
+        <h2 className="modal-heading">Find Your Child&apos;s Exact Size</h2>
+        <p className="modal-subheading">
+          Height is the most accurate indicator for kids 2-12 years. Adjust fit preference for extra growing room.
         </p>
+
+        <div className="size-finder-box">
+          <div className="form-row-2">
+            <div className="field">
+              <label htmlFor="sf-height">Height (cm)</label>
+              <input
+                id="sf-height"
+                type="number"
+                min="80"
+                max="165"
+                value={heightCm}
+                onChange={(e) => setHeightCm(e.target.value)}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="sf-age">Age (Years)</label>
+              <input
+                id="sf-age"
+                type="number"
+                min="2"
+                max="12"
+                value={ageYears}
+                onChange={(e) => setAgeYears(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="fit-toggle-row" role="group" aria-label="Fit preference">
+            <button
+              type="button"
+              className={`filter-tab${fitPreference === 'true' ? ' is-active' : ''}`}
+              onClick={() => setFitPreference('true')}
+            >
+              True to Fit
+            </button>
+            <button
+              type="button"
+              className={`filter-tab${fitPreference === 'relaxed' ? ' is-active' : ''}`}
+              onClick={() => setFitPreference('relaxed')}
+            >
+              Relaxed / Room to Grow
+            </button>
+          </div>
+
+          <div className="size-finder-result">
+            <div>
+              <span className="size-finder-kicker">Recommended Taffykids Size</span>
+              <strong>{recommendation.size}</strong>
+              <p>{recommendation.note}</p>
+            </div>
+            <button type="button" className="btn btn--accent btn--sm" onClick={handleApplyRecommendation}>
+              {kidSize === recommendation.size ? `Active: ${recommendation.size}` : `Set ${recommendation.size} Fit`}
+            </button>
+          </div>
+        </div>
 
         <table className="size-table">
           <thead>
@@ -43,12 +107,15 @@ export default function SizeGuideModal() {
             </tr>
           </thead>
           <tbody>
-            {SIZE_ROWS.map((row) => (
-              <tr key={row.age}>
-                <td>{row.age}</td>
-                <td>{row.height}</td>
-                <td>{row.chest}</td>
-                <td>{row.waist}</td>
+            {SIZE_CHART.map((row) => (
+              <tr key={row.age} className={row.age === recommendation.size ? 'is-highlighted' : undefined}>
+                <td>
+                  {row.age}
+                  {row.age === recommendation.size && <span className="table-match-tag">Match</span>}
+                </td>
+                <td>{row.minCm} - {row.maxCm}</td>
+                <td>{row.chestIn}</td>
+                <td>{row.waistIn}</td>
               </tr>
             ))}
           </tbody>

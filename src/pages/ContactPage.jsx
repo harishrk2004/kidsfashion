@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { SITE_META } from '../data/catalog.js';
-import { useStore } from '../context/StoreContext.jsx';
+import { useUI } from '../context/UIContext.jsx';
+import { useDocumentTitle } from '../hooks/useWindowEffects.js';
 
 const POLICIES = [
   {
@@ -31,14 +32,15 @@ const POLICIES = [
 ];
 
 export default function ContactPage() {
+  useDocumentTitle('Support & Policies');
   const { hash } = useLocation();
-  const { showToast } = useStore();
+  const { showToast } = useUI();
   const [activePolicy, setActivePolicy] = useState('shipping');
   const [sent, setSent] = useState(false);
 
   useEffect(() => {
     const target = hash.replace('#', '');
-    if (POLICIES.some((p) => p.id === target)) {
+    if (POLICIES.some((policy) => policy.id === target)) {
       setActivePolicy(target);
     }
   }, [hash]);
@@ -68,18 +70,10 @@ export default function ContactPage() {
       </section>
 
       <section className="section">
-        <div
-          className="container"
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-            gap: '2rem',
-            alignItems: 'start'
-          }}
-        >
+        <div className="container contact-grid">
           <div className="prose-card">
             <span className="section-eyebrow">Message Us</span>
-            <h2 style={{ fontSize: '1.4rem', marginBottom: '1rem' }}>Contact Taffykids Support</h2>
+            <h2 className="contact-heading">Contact Taffykids Support</h2>
             <form className="form-grid" onSubmit={handleSubmit}>
               <div className="field">
                 <label htmlFor="sup-name">Your Name</label>
@@ -106,21 +100,13 @@ export default function ContactPage() {
                 Send Message
               </button>
               {sent && (
-                <p style={{ fontSize: '0.85rem', color: 'var(--color-success)' }}>
+                <p className="form-success-note">
                   Thank you! Our Mumbai care team will reply within 24 working hours.
                 </p>
               )}
             </form>
 
-            <div
-              style={{
-                marginTop: '1.5rem',
-                paddingTop: '1.25rem',
-                borderTop: '1px solid var(--color-border)',
-                fontSize: '0.875rem',
-                color: 'var(--color-ink-muted)'
-              }}
-            >
+            <div className="contact-studio-meta">
               <strong>Phone:</strong> {SITE_META.supportPhone} ({SITE_META.supportHours})
               <br />
               <strong>Email:</strong> {SITE_META.supportEmail}
@@ -150,10 +136,8 @@ export default function ContactPage() {
                 id={policy.id}
                 className={`policy-panel${activePolicy === policy.id ? ' is-active' : ''}`}
               >
-                <h3>{policy.title}</h3>
-                <p style={{ marginTop: '0.65rem', color: 'var(--color-ink-muted)', fontSize: '0.92rem' }}>
-                  {policy.body}
-                </p>
+                <h3 className="policy-title">{policy.title}</h3>
+                <p className="policy-body">{policy.body}</p>
               </div>
             ))}
           </div>

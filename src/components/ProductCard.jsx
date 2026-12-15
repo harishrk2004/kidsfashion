@@ -1,17 +1,30 @@
 import { Link } from 'react-router-dom';
-import { useStore } from '../context/StoreContext.jsx';
+import { useCart } from '../context/CartContext.jsx';
+import { useWishlist } from '../context/WishlistContext.jsx';
+import { useKidProfile } from '../context/KidProfileContext.jsx';
+import { useUI } from '../context/UIContext.jsx';
 import { formatINR, getDiscountPercent } from '../utils/format.js';
 
 export default function ProductCard({ product }) {
-  const { addToCart, toggleWishlist, isWishlisted, setQuickViewProduct } = useStore();
+  const { addToCart } = useCart();
+  const { toggleWishlist, isWishlisted } = useWishlist();
+  const { kidSize } = useKidProfile();
+  const { setQuickViewProduct } = useUI();
+
   const wishlisted = isWishlisted(product.id);
   const discountPct = getDiscountPercent(product.price, product.mrp);
+  const hasSavedFit = Boolean(kidSize && product.sizes.includes(kidSize));
+  const preferredSize = hasSavedFit ? kidSize : product.sizes[0];
+  const secondaryImage = product.images[1];
 
   return (
     <article className="product-card">
-      <div className="product-media">
+      <div className={`product-media${secondaryImage ? ' has-alt-image' : ''}`}>
         <Link to={`/product/${product.slug}`}>
-          <img src={product.images[0]} alt={product.name} loading="lazy" />
+          <img className="product-img-primary" src={product.images[0]} alt={product.name} loading="lazy" />
+          {secondaryImage && (
+            <img className="product-img-alt" src={secondaryImage} alt="" aria-hidden="true" loading="lazy" />
+          )}
         </Link>
 
         <div className="product-badges">
@@ -21,12 +34,13 @@ export default function ProductCard({ product }) {
             </span>
           )}
           {discountPct > 0 && <span className="badge badge--sale">{discountPct}% OFF</span>}
+          {hasSavedFit && <span className="badge badge--fit">In {kidSize}</span>}
         </div>
 
         <button
           type="button"
           className={`wishlist-btn${wishlisted ? ' is-active' : ''}`}
-          aria-label="Save to wishlist"
+          aria-label={wishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
           onClick={() => toggleWishlist(product.id)}
         >
           <svg
@@ -48,7 +62,7 @@ export default function ProductCard({ product }) {
               <button
                 key={size}
                 type="button"
-                className="quick-size-btn"
+                className={`quick-size-btn${size === kidSize ? ' is-profile-match' : ''}`}
                 onClick={() => addToCart(product.id, size, 1)}
               >
                 {size}
@@ -91,9 +105,9 @@ export default function ProductCard({ product }) {
           <button
             type="button"
             className="btn btn--primary btn--sm"
-            onClick={() => addToCart(product.id, product.sizes[0], 1)}
+            onClick={() => addToCart(product.id, preferredSize, 1)}
           >
-            Add
+            Add {preferredSize}
           </button>
         </div>
       </div>

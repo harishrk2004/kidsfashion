@@ -84,7 +84,7 @@
   height: 100%;
   max-height: 620px;
   object-fit: cover;
-  object-position: center 20%;
+  object-position: center top;
 }
 
 .hero-controls {

@@ -1,32 +1,42 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { SITE_META } from '../data/catalog.js';
-import { useStore } from '../context/StoreContext.jsx';
+import { PRODUCTS } from '../data/catalog.js';
+import { GIFT_WRAP_FEE } from '../domain/pricing.js';
+import { getFreeShippingBoosters } from '../domain/catalogFilter.js';
+import { useCart } from '../context/CartContext.jsx';
+import { useKidProfile } from '../context/KidProfileContext.jsx';
+import { useUI } from '../context/UIContext.jsx';
 import { formatINR } from '../utils/format.js';
 
 export default function CartDrawer() {
   const {
     cart,
     totals,
-    activeDrawer,
-    setActiveDrawer,
-    setCheckoutOpen,
+    giftWrap,
+    giftMessage,
     findProduct,
+    addToCart,
     updateQuantity,
     removeFromCart,
     applyPromoCode,
-    removePromoCode
-  } = useStore();
+    removePromoCode,
+    setGiftWrap,
+    setGiftMessage
+  } = useCart();
+  const { kidSize } = useKidProfile();
+  const { activeDrawer, setActiveDrawer, setCheckoutOpen } = useUI();
 
-  const [promoInput, setPromoInput] = useState(totals.promoCode || '');
+  const [promoInput, setPromoInput] = useState(totals.appliedPromo?.code || '');
   const isOpen = activeDrawer === 'cart';
 
   useEffect(() => {
-    setPromoInput(totals.promoCode || '');
-  }, [totals.promoCode]);
+    setPromoInput(totals.appliedPromo?.code || '');
+  }, [totals.appliedPromo]);
 
-  const threshold = SITE_META.freeShippingThreshold;
-  const progress = Math.min(100, Math.round(((totals.subtotal - totals.discount) / threshold) * 100));
+  const boosters = useMemo(
+    () => getFreeShippingBoosters(cart, PRODUCTS, totals.freeShippingRemaining, 2),
+    [cart, totals.freeShippingRemaining]
+  );
 
   const handlePromoSubmit = (event) => {
     event.preventDefault();
@@ -69,7 +79,7 @@ export default function CartDrawer() {
                   : 'Awesome! You unlocked FREE pan-India shipping.'}
               </p>
               <div className="shipping-track">
-                <div className="shipping-fill" style={{ width: `${progress}%` }} />
+                <div className="shipping-fill" style={{ width: `${totals.freeShippingProgress}%` }} />
               </div>
             </div>
 
@@ -124,6 +134,58 @@ export default function CartDrawer() {
                 );
               })}
             </div>
+
+            {boosters.length > 0 && (
+              <div className="cart-boosters">
+                <span className="cart-boosters-title">Quick Add To Unlock Free Shipping</span>
+                <div className="cart-boosters-list">
+                  {boosters.map((item) => {
+                    const preferred = kidSize && item.sizes.includes(kidSize) ? kidSize : item.sizes[0];
+                    return (
+                      <div className="cart-booster-card" key={item.id}>
+                        <img src={item.images[0]} alt={item.name} />
+                        <div className="cart-booster-info">
+                          <Link to={`/product/${item.slug}`} onClick={() => setActiveDrawer(null)}>
+                            {item.name}
+                          </Link>
+                          <span>{formatINR(item.price)} &middot; {preferred}</span>
+                        </div>
+                        <button
+                          type="button"
+                          className="btn btn--outline btn--sm"
+                          onClick={() => addToCart(item.id, preferred, 1, false)}
+                        >
+                          + Add
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            <div className="gift-box">
+              <label className="filter-check">
+                <input
+                  type="checkbox"
+                  checked={giftWrap}
+                  onChange={(e) => setGiftWrap(e.target.checked)}
+                />
+                <span>
+                  Add Birthday Gift Wrap &amp; Taffy Card (+{formatINR(GIFT_WRAP_FEE)})
+                </span>
+              </label>
+              {giftWrap && (
+                <textarea
+                  className="gift-note-input"
+                  rows="2"
+                  maxLength={140}
+                  placeholder="Write a birthday or gift note (printed on pastel card)..."
+                  value={giftMessage}
+                  onChange={(e) => setGiftMessage(e.target.value)}
+                />
+              )}
+            </div>
           </>
         )}
       </div>
@@ -133,17 +195,16 @@ export default function CartDrawer() {
           <form className="promo-row" onSubmit={handlePromoSubmit}>
             <input
               type="text"
-              placeholder="Promo code (TAFFY10)"
+              placeholder="Code: TAFFY10 or SHARKTANK"
               value={promoInput}
               onChange={(e) => setPromoInput(e.target.value)}
             />
-            {totals.promoCode ? (
-              <button type="button" className="btn btn--outline btn--sm" onClick={removePromoCode}>
+            <button type="submit" className="btn btn--outline btn--sm">
+              Apply
+            </button>
+            {totals.appliedPromo && (
+              <button type="button" className="remove-item-btn" onClick={removePromoCode}>
                 Clear
-              </button>
-            ) : (
-              <button type="submit" className="btn btn--outline btn--sm">
-                Apply
               </button>
             )}
           </form>
@@ -152,19 +213,28 @@ export default function CartDrawer() {
             <span>Subtotal</span>
             <span>{formatINR(totals.subtotal)}</span>
           </div>
-
-          {totals.discount > 0 && (
-            <div className="cart-summary-row" style={{ color: 'var(--color-success)' }}>
-              <span>Promo ({totals.promoCode})</span>
-              <span>-{formatINR(totals.discount)}</span>
+          {totals.promoDiscount > 0 && (
+            <div className="cart-summary-row cart-summary-row--savings">
+              <span>Promo ({totals.appliedPromo?.code})</span>
+              <span>&minus;{formatINR(totals.promoDiscount)}</span>
             </div>
           )}
-
+          {totals.giftWrapFee > 0 && (
+            <div className="cart-summary-row">
+              <span>Birthday Gift Wrap</span>
+              <span>{formatINR(totals.giftWrapFee)}</span>
+            </div>
+          )}
           <div className="cart-summary-row">
             <span>Shipping</span>
             <span>{totals.shipping === 0 ? 'FREE' : formatINR(totals.shipping)}</span>
           </div>
-
+          {totals.totalSavings > 0 && (
+            <div className="cart-summary-row cart-summary-row--savings">
+              <span>Total Savings (incl. MRP)</span>
+              <span>{formatINR(totals.totalSavings)}</span>
+            </div>
+          )}
           <div className="cart-summary-row cart-summary-row--total">
             <span>Total</span>
             <span>{formatINR(totals.total)}</span>

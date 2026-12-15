@@ -1,100 +1,114 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { useStore } from '../context/StoreContext.jsx';
+import { useCart } from '../context/CartContext.jsx';
+import { useUI } from '../context/UIContext.jsx';
 import { formatINR } from '../utils/format.js';
 
 export default function CheckoutModal() {
-  const { checkoutOpen, setCheckoutOpen, totals, clearCart } = useStore();
-  const [name, setName] = useState('');
+  const { totals, giftWrap, giftMessage, clearCart } = useCart();
+  const { checkoutOpen, setCheckoutOpen, showToast } = useUI();
+
+  const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
   const [city, setCity] = useState('');
   const [pin, setPin] = useState('');
   const [paymentMode, setPaymentMode] = useState('UPI');
-  const [confirmedOrder, setConfirmedOrder] = useState(null);
+  const [orderConfirmation, setOrderConfirmation] = useState(null);
 
   if (!checkoutOpen) return null;
 
-  const handleClose = () => {
+  const closeModal = () => {
     setCheckoutOpen(false);
-    setConfirmedOrder(null);
+    setOrderConfirmation(null);
   };
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    const orderId = `TK${Math.floor(100000 + Math.random() * 900000)}`;
-    const customerName = name.trim();
+    const orderNumber = `TK${Math.floor(100000 + Math.random() * 900000)}`;
+    setOrderConfirmation({
+      orderNumber,
+      name: fullName.trim() || 'Parent',
+      city: city.trim() || 'Mumbai',
+      paymentMode,
+      totalPaid: totals.total,
+      hasGiftWrap: giftWrap,
+      giftMessage: giftMessage.trim()
+    });
     clearCart();
-    setConfirmedOrder({ orderId, customerName });
+    setFullName('');
+    setPhone('');
+    setAddress('');
+    setCity('');
+    setPin('');
+    showToast(`Order ${orderNumber} placed!`);
   };
 
   return (
     <div className="modal is-open" aria-hidden="false" role="dialog" aria-modal="true">
-      <div className="modal-backdrop" onClick={handleClose} />
+      <div className="modal-backdrop" onClick={closeModal} />
       <div className="modal-card modal-card--narrow">
-        <button type="button" className="modal-close" aria-label="Close checkout" onClick={handleClose}>
+        <button
+          type="button"
+          className="modal-close"
+          aria-label="Close checkout"
+          onClick={closeModal}
+        >
           &times;
         </button>
 
-        {confirmedOrder ? (
-          <div style={{ textAlign: 'center', padding: '1.5rem 0.5rem' }}>
-            <span className="badge badge--new" style={{ marginBottom: '0.75rem' }}>
-              Order Confirmed
-            </span>
-            <h2 style={{ fontSize: '1.55rem' }}>Thank you, {confirmedOrder.customerName}!</h2>
-            <p style={{ marginTop: '0.65rem', fontSize: '0.9rem', color: 'var(--color-ink-muted)' }}>
-              Order <strong>#{confirmedOrder.orderId}</strong> has been scheduled for dispatch from our Andheri,
-              Mumbai studio (2-3 business days delivery).
+        {orderConfirmation ? (
+          <div className="empty-state">
+            <span className="section-eyebrow">Order Confirmed</span>
+            <h3>Thank you, {orderConfirmation.name}!</h3>
+            <p>
+              Order <strong>#{orderConfirmation.orderNumber}</strong> ({formatINR(orderConfirmation.totalPaid)} via{' '}
+              {orderConfirmation.paymentMode}) will dispatch from our Mumbai studio to{' '}
+              <strong>{orderConfirmation.city}</strong> within 24 hours.
             </p>
-            <Link
-              to="/collections"
-              className="btn btn--primary"
-              style={{ marginTop: '1.35rem' }}
-              onClick={handleClose}
-            >
+            {orderConfirmation.hasGiftWrap && (
+              <p className="checkout-gift-confirm">
+                Included: Birthday Gift Wrap{orderConfirmation.giftMessage ? ` — "${orderConfirmation.giftMessage}"` : ''}.
+              </p>
+            )}
+            <button type="button" className="btn btn--primary btn--sm" onClick={closeModal}>
               Continue Shopping
-            </Link>
+            </button>
           </div>
         ) : (
           <>
-            <span className="section-eyebrow">Express D2C Checkout</span>
-            <h2 style={{ fontSize: '1.4rem', marginBottom: '0.35rem' }}>Complete Your Order</h2>
-            <p style={{ fontSize: '0.85rem', color: 'var(--color-ink-muted)', marginBottom: '1.15rem' }}>
-              Order Total: <strong>{formatINR(totals.total)}</strong> ({totals.itemCount}{' '}
-              {totals.itemCount === 1 ? 'item' : 'items'})
-            </p>
+            <span className="section-eyebrow">Fast Express Checkout</span>
+            <h2 className="modal-heading">Delivery &amp; Payment</h2>
 
-            <form className="form-grid" onSubmit={handleSubmit}>
-              <div className="form-row-2">
-                <div className="field">
-                  <label htmlFor="co-name">Parent Full Name</label>
-                  <input
-                    id="co-name"
-                    required
-                    placeholder="Ananya Sharma"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                  />
-                </div>
-                <div className="field">
-                  <label htmlFor="co-phone">Mobile Number</label>
-                  <input
-                    id="co-phone"
-                    type="tel"
-                    required
-                    placeholder="+91 98200 00000"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                  />
-                </div>
+            <form className="form-grid checkout-form" onSubmit={handleSubmit}>
+              <div className="field">
+                <label htmlFor="co-name">Parent / Recipient Name</label>
+                <input
+                  id="co-name"
+                  required
+                  placeholder="Aarav Sharma"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                />
               </div>
 
               <div className="field">
-                <label htmlFor="co-address">Delivery Address</label>
+                <label htmlFor="co-phone">WhatsApp / Mobile Number</label>
+                <input
+                  id="co-phone"
+                  type="tel"
+                  required
+                  placeholder="+91 98XXXXXXXX"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                />
+              </div>
+
+              <div className="field">
+                <label htmlFor="co-address">Street Address</label>
                 <input
                   id="co-address"
                   required
-                  placeholder="Flat / Street / Landmark"
+                  placeholder="Flat, Building, Area"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                 />
@@ -116,7 +130,7 @@ export default function CheckoutModal() {
                   <input
                     id="co-pin"
                     required
-                    pattern="[0-9]{6}"
+                    pattern="[1-9][0-9]{5}"
                     placeholder="400072"
                     value={pin}
                     onChange={(e) => setPin(e.target.value)}

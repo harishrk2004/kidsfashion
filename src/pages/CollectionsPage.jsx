@@ -1,24 +1,37 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { PRODUCTS } from '../data/catalog.js';
+import { AGE_GROUPS, PRODUCTS, TRENDS } from '../data/catalog.js';
+import { PRICE_BANDS, filterAndSortProducts } from '../domain/catalogFilter.js';
+import { useKidProfile } from '../context/KidProfileContext.jsx';
+import { useDebouncedValue } from '../hooks/useDebouncedValue.js';
+import { useDocumentTitle } from '../hooks/useWindowEffects.js';
 import ProductCard from '../components/ProductCard.jsx';
+import KidFitBanner from '../components/KidFitBanner.jsx';
 
 const CATEGORY_OPTIONS = ['Dresses', 'Sets & Suits', 'Tops', 'Jumpsuits', 'Bottoms', 'Winterwear', 'Nightwear'];
-const AGE_OPTIONS = ['2-3Y', '3-4Y', '5-6Y', '7-8Y', '9-10Y', '11-12Y'];
 const OCCASION_OPTIONS = ['Birthday', 'Holiday', 'Playdate', 'Casual'];
 
 export default function CollectionsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const { kidSize } = useKidProfile();
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
-  const filters = {
-    gender: searchParams.get('gender') || '',
-    category: searchParams.get('category') || '',
-    age: searchParams.get('age') || '',
-    occasion: searchParams.get('occasion') || '',
-    trend: searchParams.get('trend') || '',
-    onlyNew: searchParams.get('filter') === 'new',
-    sort: searchParams.get('sort') || 'featured'
-  };
+  const filters = useMemo(
+    () => ({
+      gender: searchParams.get('gender') || '',
+      category: searchParams.get('category') || '',
+      age: searchParams.get('age') || '',
+      occasion: searchParams.get('occasion') || '',
+      trend: searchParams.get('trend') || '',
+      priceBand: searchParams.get('price') || '',
+      query: searchParams.get('q') || '',
+      onlyNew: searchParams.get('filter') === 'new',
+      sort: searchParams.get('sort') || 'featured'
+    }),
+    [searchParams]
+  );
+
+  const debouncedQuery = useDebouncedValue(filters.query, 150);
 
   const updateParam = (key, value) => {
     const next = new URLSearchParams(searchParams);
@@ -44,36 +57,25 @@ export default function CollectionsPage() {
     return 'All Kidswear';
   }, [filters]);
 
-  const filteredProducts = useMemo(() => {
-    const list = PRODUCTS.filter((p) => {
-      if (filters.onlyNew && !p.isNew) return false;
-      if (filters.gender && p.gender !== filters.gender) return false;
-      if (filters.category && p.category !== filters.category) return false;
-      if (filters.age && !p.sizes.includes(filters.age)) return false;
-      if (filters.occasion && p.occasion !== filters.occasion) return false;
-      if (filters.trend && p.trend !== filters.trend) return false;
-      return true;
-    });
+  useDocumentTitle(heading);
 
-    if (filters.sort === 'price-asc') {
-      return [...list].sort((a, b) => a.price - b.price);
-    }
-    if (filters.sort === 'price-desc') {
-      return [...list].sort((a, b) => b.price - a.price);
-    }
-    if (filters.sort === 'newest') {
-      return [...list].sort((a, b) => Number(b.isNew) - Number(a.isNew));
-    }
-    return list;
-  }, [filters]);
+  const filteredProducts = useMemo(
+    () => filterAndSortProducts(PRODUCTS, { ...filters, query: debouncedQuery }),
+    [filters, debouncedQuery]
+  );
 
   const activeChips = [];
   if (filters.onlyNew) activeChips.push({ param: 'filter', label: 'New Arrivals' });
   if (filters.gender) activeChips.push({ param: 'gender', label: filters.gender });
   if (filters.category) activeChips.push({ param: 'category', label: filters.category });
-  if (filters.age) activeChips.push({ param: 'age', label: filters.age });
+  if (filters.age) activeChips.push({ param: 'age', label: `Age ${filters.age}` });
   if (filters.occasion) activeChips.push({ param: 'occasion', label: filters.occasion });
   if (filters.trend) activeChips.push({ param: 'trend', label: filters.trend });
+  if (filters.priceBand) {
+    const label = PRICE_BANDS.find((b) => b.id === filters.priceBand)?.label || filters.priceBand;
+    activeChips.push({ param: 'price', label });
+  }
+  if (filters.query) activeChips.push({ param: 'q', label: `"${filters.query}"` });
 
   return (
     <>
@@ -90,14 +92,40 @@ export default function CollectionsPage() {
         </div>
       </section>
 
+      <KidFitBanner />
+
       <section className="section">
         <div className="container catalog-layout">
-          <aside className="filters-sidebar" aria-label="Filter products">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-              <h2 style={{ fontSize: '1rem', fontWeight: 700 }}>Filters</h2>
-              <button type="button" className="remove-item-btn" onClick={clearAll}>
-                Clear All
-              </button>
+          <aside
+            className={`filters-sidebar${mobileFiltersOpen ? ' is-mobile-open' : ''}`}
+            aria-label="Filter products"
+          >
+            <div className="filters-header">
+              <h2>Filters</h2>
+              <div className="filters-header-actions">
+                <button type="button" className="remove-item-btn" onClick={clearAll}>
+                  Clear All
+                </button>
+                <button
+                  type="button"
+                  className="mobile-filter-close"
+                  aria-label="Close filters"
+                  onClick={() => setMobileFiltersOpen(false)}
+                >
+                  &times;
+                </button>
+              </div>
+            </div>
+
+            <div className="filter-group">
+              <h3>Search Styles</h3>
+              <input
+                type="search"
+                className="filter-search-input"
+                placeholder="Filter by keyword or fabric..."
+                value={filters.query}
+                onChange={(e) => updateParam('q', e.target.value)}
+              />
             </div>
 
             <div className="filter-group">
@@ -132,24 +160,41 @@ export default function CollectionsPage() {
             </div>
 
             <div className="filter-group">
-              <h3>Category</h3>
+              <h3>Price</h3>
               <div className="filter-options">
                 <label className="filter-check">
                   <input
                     type="radio"
-                    name="category"
-                    checked={filters.category === ''}
-                    onChange={() => updateParam('category', '')}
+                    name="price"
+                    checked={filters.priceBand === ''}
+                    onChange={() => updateParam('price', '')}
                   />
-                  All Categories
+                  All Prices
                 </label>
+                {PRICE_BANDS.map((band) => (
+                  <label className="filter-check" key={band.id}>
+                    <input
+                      type="radio"
+                      name="price"
+                      checked={filters.priceBand === band.id}
+                      onChange={() => updateParam('price', band.id)}
+                    />
+                    {band.label}
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            <div className="filter-group">
+              <h3>Category</h3>
+              <div className="filter-options">
                 {CATEGORY_OPTIONS.map((cat) => (
                   <label className="filter-check" key={cat}>
                     <input
                       type="radio"
                       name="category"
                       checked={filters.category === cat}
-                      onChange={() => updateParam('category', cat)}
+                      onChange={() => updateParam('category', filters.category === cat ? '' : cat)}
                     />
                     {cat}
                   </label>
@@ -158,26 +203,18 @@ export default function CollectionsPage() {
             </div>
 
             <div className="filter-group">
-              <h3>Age Group</h3>
+              <h3>Age Size</h3>
               <div className="filter-options">
-                <label className="filter-check">
-                  <input
-                    type="radio"
-                    name="age"
-                    checked={filters.age === ''}
-                    onChange={() => updateParam('age', '')}
-                  />
-                  All Ages
-                </label>
-                {AGE_OPTIONS.map((age) => (
-                  <label className="filter-check" key={age}>
+                {AGE_GROUPS.map((group) => (
+                  <label className="filter-check" key={group.id}>
                     <input
                       type="radio"
                       name="age"
-                      checked={filters.age === age}
-                      onChange={() => updateParam('age', age)}
+                      checked={filters.age === group.id}
+                      onChange={() => updateParam('age', filters.age === group.id ? '' : group.id)}
                     />
-                    {age}
+                    {group.label}
+                    {kidSize === group.id && <span className="saved-fit-dot">Saved</span>}
                   </label>
                 ))}
               </div>
@@ -186,24 +223,32 @@ export default function CollectionsPage() {
             <div className="filter-group">
               <h3>Occasion</h3>
               <div className="filter-options">
-                <label className="filter-check">
-                  <input
-                    type="radio"
-                    name="occasion"
-                    checked={filters.occasion === ''}
-                    onChange={() => updateParam('occasion', '')}
-                  />
-                  Any Occasion
-                </label>
                 {OCCASION_OPTIONS.map((occ) => (
                   <label className="filter-check" key={occ}>
                     <input
                       type="radio"
                       name="occasion"
                       checked={filters.occasion === occ}
-                      onChange={() => updateParam('occasion', occ)}
+                      onChange={() => updateParam('occasion', filters.occasion === occ ? '' : occ)}
                     />
                     {occ}
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            <div className="filter-group">
+              <h3>Trend Edit</h3>
+              <div className="filter-options">
+                {TRENDS.map((trend) => (
+                  <label className="filter-check" key={trend.slug}>
+                    <input
+                      type="radio"
+                      name="trend"
+                      checked={filters.trend === trend.slug}
+                      onChange={() => updateParam('trend', filters.trend === trend.slug ? '' : trend.slug)}
+                    />
+                    {trend.title}
                   </label>
                 ))}
               </div>
@@ -212,57 +257,74 @@ export default function CollectionsPage() {
 
           <div>
             <div className="catalog-toolbar">
-              <div>
-                <span style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--color-ink-muted)' }}>
-                  {filteredProducts.length} {filteredProducts.length === 1 ? 'style' : 'styles'}
-                </span>
-                {activeChips.length > 0 && (
-                  <div className="active-chips" style={{ marginTop: '0.5rem' }}>
-                    {activeChips.map((chip) => (
-                      <button
-                        key={chip.param}
-                        type="button"
-                        className="filter-chip"
-                        onClick={() => updateParam(chip.param, '')}
-                      >
-                        {chip.label} &times;
-                      </button>
-                    ))}
-                  </div>
-                )}
+              <div className="catalog-toolbar-left">
+                <button
+                  type="button"
+                  className="btn btn--outline btn--sm mobile-filter-btn"
+                  onClick={() => setMobileFiltersOpen(true)}
+                >
+                  Filters{activeChips.length > 0 ? ` (${activeChips.length})` : ''}
+                </button>
+                <div className="active-chips">
+                  <span className="results-count">
+                    {filteredProducts.length} style{filteredProducts.length === 1 ? '' : 's'}
+                  </span>
+                  {kidSize && filters.age !== kidSize && (
+                    <button
+                      type="button"
+                      className="filter-chip filter-chip--suggest"
+                      onClick={() => updateParam('age', kidSize)}
+                    >
+                      Filter my {kidSize} fit +
+                    </button>
+                  )}
+                  {activeChips.map((chip) => (
+                    <button
+                      key={chip.param}
+                      type="button"
+                      className="filter-chip"
+                      onClick={() => updateParam(chip.param, '')}
+                    >
+                      {chip.label} &times;
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <div>
-                <label htmlFor="catalog-sort" className="sr-only">
+                <label htmlFor="sort-select" className="sr-only">
                   Sort products
                 </label>
                 <select
-                  id="catalog-sort"
+                  id="sort-select"
                   className="sort-select"
                   value={filters.sort}
                   onChange={(e) => updateParam('sort', e.target.value)}
                 >
                   <option value="featured">Sort: Featured</option>
-                  <option value="newest">Sort: Newest First</option>
+                  <option value="newest">Sort: Newest Drops</option>
+                  <option value="discount">Sort: Biggest Savings</option>
                   <option value="price-asc">Price: Low to High</option>
                   <option value="price-desc">Price: High to Low</option>
                 </select>
               </div>
             </div>
 
-            <div className="product-grid">
-              {filteredProducts.length === 0 ? (
-                <div className="empty-state" style={{ gridColumn: '1 / -1' }}>
-                  <h3>No outfits match those filters</h3>
-                  <p>Try clearing one of the filters to explore more Taffykids styles.</p>
-                  <button type="button" className="btn btn--primary btn--sm" onClick={clearAll}>
-                    Reset All Filters
-                  </button>
-                </div>
-              ) : (
-                filteredProducts.map((product) => <ProductCard key={product.id} product={product} />)
-              )}
-            </div>
+            {filteredProducts.length === 0 ? (
+              <div className="empty-state">
+                <h3>No outfits match that filter combination</h3>
+                <p>Try removing one of the active filters to view more styles.</p>
+                <button type="button" className="btn btn--primary btn--sm" onClick={clearAll}>
+                  Reset All Filters
+                </button>
+              </div>
+            ) : (
+              <div className="product-grid">
+                {filteredProducts.map((product) => (
+                  <ProductCard key={product.id} product={product} />
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </section>

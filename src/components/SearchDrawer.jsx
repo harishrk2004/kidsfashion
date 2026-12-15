@@ -1,12 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PRODUCTS } from '../data/catalog.js';
-import { useStore } from '../context/StoreContext.jsx';
+import { SEARCH_SUGGESTIONS } from '../data/editorial.js';
+import { filterAndSortProducts } from '../domain/catalogFilter.js';
+import { useDebouncedValue } from '../hooks/useDebouncedValue.js';
+import { useUI } from '../context/UIContext.jsx';
 import { formatINR } from '../utils/format.js';
 
 export default function SearchDrawer() {
-  const { activeDrawer, setActiveDrawer } = useStore();
+  const { activeDrawer, setActiveDrawer, setQuickViewProduct } = useUI();
   const [query, setQuery] = useState('');
+  const debouncedQuery = useDebouncedValue(query, 150);
   const inputRef = useRef(null);
   const isOpen = activeDrawer === 'search';
 
@@ -15,20 +19,13 @@ export default function SearchDrawer() {
       const timer = window.setTimeout(() => inputRef.current?.focus(), 100);
       return () => window.clearTimeout(timer);
     }
+    return undefined;
   }, [isOpen]);
 
   const matches = useMemo(() => {
-    const term = query.trim().toLowerCase();
-    if (!term) return PRODUCTS.slice(0, 8);
-    return PRODUCTS.filter(
-      (p) =>
-        p.name.toLowerCase().includes(term) ||
-        p.category.toLowerCase().includes(term) ||
-        p.trend.toLowerCase().includes(term) ||
-        p.occasion.toLowerCase().includes(term) ||
-        p.gender.toLowerCase().includes(term)
-    ).slice(0, 8);
-  }, [query]);
+    if (!debouncedQuery.trim()) return PRODUCTS.slice(0, 6);
+    return filterAndSortProducts(PRODUCTS, { query: debouncedQuery }).slice(0, 8);
+  }, [debouncedQuery]);
 
   return (
     <aside className={`side-drawer${isOpen ? ' is-open' : ''}`} aria-label="Search Products" aria-hidden={!isOpen}>
@@ -59,27 +56,51 @@ export default function SearchDrawer() {
           />
         </div>
 
+        <div className="search-tags" aria-label="Popular searches">
+          {SEARCH_SUGGESTIONS.map((tag) => (
+            <button
+              key={tag}
+              type="button"
+              className={`search-tag-btn${query.toLowerCase() === tag.toLowerCase() ? ' is-active' : ''}`}
+              onClick={() => setQuery(tag === 'Under 999' ? 'Modal' : tag)}
+            >
+              {tag}
+            </button>
+          ))}
+        </div>
+
         <div className="search-results-list">
           {matches.length === 0 ? (
-            <p style={{ fontSize: '0.875rem', color: 'var(--color-ink-muted)' }}>
-              No matching styles found. Try &ldquo;Dress&rdquo;, &ldquo;Co-ord&rdquo;, or &ldquo;Boys&rdquo;.
+            <p className="search-empty-note">
+              No matching styles found. Try &ldquo;Dress&rdquo;, &ldquo;Resort&rdquo;, or &ldquo;Boys&rdquo;.
             </p>
           ) : (
             matches.map((product) => (
-              <Link
-                key={product.id}
-                to={`/product/${product.slug}`}
-                className="search-result-item"
-                onClick={() => setActiveDrawer(null)}
-              >
-                <img src={product.images[0]} alt={product.name} />
-                <div>
-                  <div style={{ fontSize: '0.85rem', fontWeight: 600, lineHeight: 1.3 }}>{product.name}</div>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--color-ink-muted)', marginTop: '0.2rem' }}>
-                    {product.gender} &middot; {formatINR(product.price)}
+              <div key={product.id} className="search-result-item">
+                <Link
+                  to={`/product/${product.slug}`}
+                  className="search-result-link"
+                  onClick={() => setActiveDrawer(null)}
+                >
+                  <img src={product.images[0]} alt={product.name} />
+                  <div>
+                    <div className="search-result-title">{product.name}</div>
+                    <div className="search-result-meta">
+                      {product.gender} &middot; {formatINR(product.price)}
+                    </div>
                   </div>
-                </div>
-              </Link>
+                </Link>
+                <button
+                  type="button"
+                  className="btn btn--outline btn--sm"
+                  onClick={() => {
+                    setActiveDrawer(null);
+                    setQuickViewProduct(product);
+                  }}
+                >
+                  Quick
+                </button>
+              </div>
             ))
           )}
         </div>

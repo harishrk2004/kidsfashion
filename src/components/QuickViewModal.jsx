@@ -1,17 +1,24 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useStore } from '../context/StoreContext.jsx';
+import { useCart } from '../context/CartContext.jsx';
+import { useKidProfile } from '../context/KidProfileContext.jsx';
+import { useUI } from '../context/UIContext.jsx';
 import { formatINR } from '../utils/format.js';
 
 export default function QuickViewModal() {
-  const { quickViewProduct, setQuickViewProduct, addToCart } = useStore();
+  const { addToCart } = useCart();
+  const { kidSize } = useKidProfile();
+  const { quickViewProduct, setQuickViewProduct, setSizeGuideOpen } = useUI();
   const [selectedSize, setSelectedSize] = useState('');
 
   useEffect(() => {
-    if (quickViewProduct) {
-      setSelectedSize(quickViewProduct.sizes[0]);
-    }
-  }, [quickViewProduct]);
+    if (!quickViewProduct) return;
+    const preferred =
+      kidSize && quickViewProduct.sizes.includes(kidSize)
+        ? kidSize
+        : quickViewProduct.sizes[0];
+    setSelectedSize(preferred);
+  }, [quickViewProduct, kidSize]);
 
   if (!quickViewProduct) return null;
 
@@ -35,10 +42,10 @@ export default function QuickViewModal() {
             <span className="section-eyebrow">
               {quickViewProduct.gender} &middot; {quickViewProduct.trend}
             </span>
-            <h2 style={{ fontSize: '1.35rem', lineHeight: 1.25 }}>{quickViewProduct.name}</h2>
+            <h2 className="quickview-title">{quickViewProduct.name}</h2>
 
-            <div className="product-price-row" style={{ marginTop: '0.75rem' }}>
-              <span className="price-current" style={{ fontSize: '1.25rem' }}>
+            <div className="product-price-row quickview-price-row">
+              <span className="price-current price-current--lg">
                 {formatINR(quickViewProduct.price)}
               </span>
               {quickViewProduct.mrp > quickViewProduct.price && (
@@ -46,20 +53,20 @@ export default function QuickViewModal() {
               )}
             </div>
 
-            <p style={{ marginTop: '0.85rem', fontSize: '0.875rem', color: 'var(--color-ink-muted)' }}>
-              {quickViewProduct.description}
-            </p>
+            <p className="quickview-desc">{quickViewProduct.description}</p>
 
-            <div
-              style={{
-                marginTop: '1.15rem',
-                fontSize: '0.75rem',
-                fontWeight: 700,
-                textTransform: 'uppercase',
-                letterSpacing: '0.06em'
-              }}
-            >
-              Select Age Size
+            <div className="size-header-row">
+              <span className="size-heading-label">Select Age Size</span>
+              <button
+                type="button"
+                className="link-arrow link-arrow--sm"
+                onClick={() => {
+                  setQuickViewProduct(null);
+                  setSizeGuideOpen(true);
+                }}
+              >
+                Size Finder
+              </button>
             </div>
 
             <div className="size-pills">
@@ -75,7 +82,7 @@ export default function QuickViewModal() {
               ))}
             </div>
 
-            <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
+            <div className="quickview-actions">
               <button
                 type="button"
                 className="btn btn--accent"

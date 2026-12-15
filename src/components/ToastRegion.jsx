@@ -1,14 +1,12 @@
-import { useStore } from '../context/StoreContext.jsx';
+import { useUI } from '../context/UIContext.jsx';
 
 export default function ToastRegion() {
-  const { toasts } = useStore();
-
-  if (toasts.length === 0) return null;
+  const { toasts } = useUI();
 
   return (
-    <div className="toast-region" aria-live="polite">
+    <div className="toast-region" aria-live="polite" aria-atomic="true">
       {toasts.map((toast) => (
-        <div className="toast" key={toast.id}>
+        <div key={toast.id} className="toast">
           {toast.message}
         </div>
       ))}

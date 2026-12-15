@@ -1,15 +1,22 @@
 import { Link } from 'react-router-dom';
-import { useStore } from '../context/StoreContext.jsx';
+import { useCart } from '../context/CartContext.jsx';
+import { useWishlist } from '../context/WishlistContext.jsx';
+import { useKidProfile } from '../context/KidProfileContext.jsx';
+import { useUI } from '../context/UIContext.jsx';
 import { formatINR } from '../utils/format.js';
 
 export default function WishlistDrawer() {
-  const { wishlist, activeDrawer, setActiveDrawer, findProduct, addToCart, toggleWishlist } = useStore();
+  const { findProduct, addToCart } = useCart();
+  const { wishlist, toggleWishlist } = useWishlist();
+  const { kidSize } = useKidProfile();
+  const { activeDrawer, setActiveDrawer } = useUI();
+
   const isOpen = activeDrawer === 'wishlist';
 
   return (
     <aside className={`side-drawer${isOpen ? ' is-open' : ''}`} aria-label="Wishlist" aria-hidden={!isOpen}>
       <div className="drawer-header">
-        <h2 className="drawer-title">Saved Styles</h2>
+        <h2 className="drawer-title">Saved Styles ({wishlist.length})</h2>
         <button
           type="button"
           className="icon-btn"
@@ -38,6 +45,8 @@ export default function WishlistDrawer() {
             {wishlist.map((id) => {
               const product = findProduct(id);
               if (!product) return null;
+              const preferredSize =
+                kidSize && product.sizes.includes(kidSize) ? kidSize : product.sizes[0];
 
               return (
                 <div className="cart-item" key={product.id}>
@@ -53,16 +62,16 @@ export default function WishlistDrawer() {
                     <div className="cart-item-meta">
                       {formatINR(product.price)} &middot; {product.category}
                     </div>
-                    <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.65rem' }}>
+                    <div className="wishlist-item-actions">
                       <button
                         type="button"
                         className="btn btn--primary btn--sm"
                         onClick={() => {
-                          addToCart(product.id, product.sizes[0], 1, true);
+                          addToCart(product.id, preferredSize, 1, true);
                           toggleWishlist(product.id);
                         }}
                       >
-                        Move to Bag
+                        Move ({preferredSize})
                       </button>
                       <button
                         type="button"
