@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customer Care &amp; Policies | TAFFYKIDS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/pages.css">
+</head>
+<body>
+  <div id="app-header"></div>
+
+  <main>
+    <section class="page-banner">
+      <div class="container">
+        <div class="breadcrumbs"><a href="index.html">Home</a> <span>/</span> <span>Support &amp; Policies</span></div>
+        <h1 class="section-title">We Are Here To <em>Help</em></h1>
+        <p class="section-subtitle">Questions about sizing, exchanges, or bulk orders? Reach our Mumbai customer care desk Monday to Saturday, 10 AM - 7 PM.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem; align-items: start;">
+        <div class="prose-card">
+          <span class="section-eyebrow">Message Us</span>
+          <h2 style="font-size:1.4rem; margin-bottom:1rem;">Contact Taffykids Support</h2>
+          <form class="form-grid" id="contact-support-form">
+            <div class="field"><label for="sup-name">Your Name</label><input id="sup-name" required placeholder="Parent or Guardian Name"></div>
+            <div class="field"><label for="sup-email">Email</label><input id="sup-email" type="email" required placeholder="you@example.com"></div>
+            <div class="field"><label for="sup-order">Order ID (Optional)</label><input id="sup-order" placeholder="e.g. TK104829"></div>
+            <div class="field"><label for="sup-msg">How can we help?</label><textarea id="sup-msg" rows="4" required placeholder="Size exchange, delivery check, or product question..."></textarea></div>
+            <button type="submit" class="btn btn--primary">Send Message</button>
+            <p id="contact-form-feedback" style="font-size:0.85rem;"></p>
+          </form>
+
+          <div style="margin-top:1.5rem; padding-top:1.25rem; border-top:1px solid var(--color-border); font-size:0.875rem; color:var(--color-ink-muted);">
+            <strong>Phone:</strong> +91 9324153848 (Mon-Sat, 10 AM - 7 PM)<br>
+            <strong>Email:</strong> support@thetaffy.in<br>
+            <strong>Studio:</strong> Hundredclothes Private Limited, K-6, Ansa Industrial Estate, Saki Vihar Road, Saki Naka, Andheri East, Mumbai - 400072
+          </div>
+        </div>
+
+        <div class="prose-card">
+          <span class="section-eyebrow">Store Policies</span>
+          <div class="policy-tabs" role="tablist">
+            <button type="button" class="filter-tab is-active" data-policy-tab="shipping">Shipping</button>
+            <button type="button" class="filter-tab" data-policy-tab="returns">7-Day Returns</button>
+            <button type="button" class="filter-tab" data-policy-tab="privacy">Privacy</button>
+            <button type="button" class="filter-tab" data-policy-tab="terms">Terms</button>
+          </div>
+
+          <div id="shipping" class="policy-panel is-active">
+            <h3>Shipping Policy</h3>
+            <p style="margin-top:0.65rem; color:var(--color-ink-muted); font-size:0.92rem;">
+              We ship across India from our Mumbai warehouse. Orders are processed promptly within 24 hours, with standard delivery taking <strong>2-3 business days</strong> for major cities. Orders above ₹999 qualify for complimentary shipping; orders under ₹999 carry a flat ₹79 fee. For international inquiries, please email support@thetaffy.in.
+            </p>
+          </div>
+
+          <div id="returns" class="policy-panel">
+            <h3>7-Day Returns &amp; Exchanges</h3>
+            <p style="margin-top:0.65rem; color:var(--color-ink-muted); font-size:0.92rem;">
+              Returns and size exchanges are accepted within <strong>7 days of delivery</strong> provided garments are unused, unwashed, and have all original tags and packaging intact. Prepaid orders are refunded to the original payment source within 5-7 working days post quality check. Cash on Delivery (COD) orders are refunded as a Taffykids Gift Card for future purchases.
+            </p>
+          </div>
+
+          <div id="privacy" class="policy-panel">
+            <h3>Privacy Policy</h3>
+            <p style="margin-top:0.65rem; color:var(--color-ink-muted); font-size:0.92rem;">
+              Customer contact and shipping details are collected solely to fulfill orders, process returns, and provide customer support. All transactions are protected with SSL encryption, and personal information is never sold or leased to unauthorized third parties.
+            </p>
+          </div>
+
+          <div id="terms" class="policy-panel">
+            <h3>Terms &amp; Conditions</h3>
+            <p style="margin-top:0.65rem; color:var(--color-ink-muted); font-size:0.92rem;">
+              All prices are listed in Indian Rupees (INR) inclusive of applicable taxes. Slight color variations may occur due to screen calibration. Hundredclothes Private Limited reserves the right to cancel orders in case of pricing discrepancies or stock unavailability.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="app-footer"></div>
+
+  <script src="js/data/products.js"></script>
+  <script src="js/state/store.js"></script>
+  <script src="js/components/shell.js"></script>
+  <script src="js/components/drawers.js"></script>
+  <script src="js/pages/contact.js"></script>
+</body>
+</html>

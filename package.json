@@ -1,0 +1,9 @@
+{
+  "name": "taffykids-storefront",
+  "version": "1.0.0",
+  "description": "Hand-crafted Taffykids kidswear e-commerce storefront",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  }
+}
